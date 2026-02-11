@@ -5,6 +5,9 @@ using UnityEngine.SceneManagement;
 public class GameController : MonoBehaviour
 {
     [SerializeField] private PlayerHealthController playerHealthController;
+
+    private const string WorldName = "World1";
+    private bool _levelEnded;
     
     public static event Action OnGameOver;
     public static event Action OnWin;
@@ -17,6 +20,11 @@ public class GameController : MonoBehaviour
         }
 
         Time.timeScale = 1;
+    }
+
+    private void Start()
+    {
+        AnalyticsService.LevelStart(WorldName, SceneManager.GetActiveScene().name);
     }
 
     private void OnDestroy()
@@ -39,6 +47,30 @@ public class GameController : MonoBehaviour
 
     private void HandlePlayerDeath()
     {
+        if (_levelEnded)
+            return;
+
+        _levelEnded = true;
+        AnalyticsService.LevelFail(WorldName, SceneManager.GetActiveScene().name);
         OnGameOver?.Invoke();
+    }
+
+    private void OnEnable()
+    {
+        OnWin += HandleWin;
+    }
+
+    private void OnDisable()
+    {
+        OnWin -= HandleWin;
+    }
+
+    private void HandleWin()
+    {
+        if (_levelEnded)
+            return;
+
+        _levelEnded = true;
+        AnalyticsService.LevelComplete(WorldName, SceneManager.GetActiveScene().name);
     }
 }
